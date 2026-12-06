@@ -1,0 +1,10 @@
+com\projectuas\database\PenyimpananData.class
+com\projectuas\model\Pengeluaran.class
+com\projectuas\model\RiwayatTabungan.class
+com\projectuas\model\Pemasukan.class
+com\projectuas\service\PengelolaKeuangan.class
+com\projectuas\service\PengelolaTabungan.class
+com\projectuas\model\TargetTabungan.class
+com\projectuas\service\PerhitunganKeuangan.class
+com\projectuas\model\Transaksi.class
+com\projectuas\Main.class
