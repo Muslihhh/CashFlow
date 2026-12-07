@@ -65,6 +65,7 @@ public class Main {
             System.out.println("4. Ringkasan Keuangan");
             System.out.println("5. Cari Transaksi");
             System.out.println("6. Target Tabungan");
+            System.out.println("7. Hapus Transaksi");
             System.out.println("0. Keluar");
             System.out.println("================================");
 
@@ -97,6 +98,9 @@ public class Main {
                     break;
                 case 6:
                     menuTargetTabungan();
+                    break;
+                case 7:
+                    menuHapusTransaksi();
                     break;
                 case 0:
                     System.out.println("Terima kasih telah menggunakan CashFlowManager!");
@@ -218,6 +222,89 @@ public class Main {
         }
     }
 
+    // ================= FITUR 7: HAPUS TRANSAKSI =================
+    static void menuHapusTransaksi() {
+        System.out.println("\n===== HAPUS TRANSAKSI =====");
+        if (totalTransaksi == 0) {
+            System.out.println("Belum ada transaksi yang dapat dihapus.");
+            return;
+        }
+
+        for (int i = 0; i < totalTransaksi; i++) {
+            System.out.println((i + 1) + ". [" + tanggal[i] + "] "
+                    + jenis[i] + " - " + nama[i] + " (Rp" + jumlah[i] + ")");
+        }
+
+        System.out.print("\nMasukkan nomor transaksi yang ingin dihapus (0 untuk batal): ");
+        String nomorInput = input.nextLine();
+
+        int nomorUrut;
+        try {
+            nomorUrut = Integer.parseInt(nomorInput);
+        } catch (NumberFormatException e) {
+            System.out.println("Input harus berupa angka!");
+            return;
+        }
+
+        if (nomorUrut == 0) {
+            System.out.println("Penghapusan dibatalkan.");
+            return;
+        }
+
+        hapusTransaksi(nomorUrut);
+    }
+
+    // Static method berparameter untuk menghapus elemen array 1D paralel
+    static void hapusTransaksi(int nomorUrut) {
+        if (nomorUrut < 1 || nomorUrut > totalTransaksi) {
+            System.out.println("Nomor transaksi tidak valid! Pilih antara 1 sampai " + totalTransaksi + ".");
+            return;
+        }
+
+        int index = nomorUrut - 1;
+
+        // Validasi agar penghapusan pemasukan tidak membuat saldo bebas menjadi minus
+        if (jenis[index].equals("Pemasukan")) {
+            BigDecimal sisaSaldoJikaDihapus = hitungSaldoTersedia().subtract(jumlah[index]);
+            if (sisaSaldoJikaDihapus.compareTo(BigDecimal.ZERO) < 0) {
+                System.out.println("Gagal menghapus! Pemasukan ini sudah terpakai untuk pengeluaran atau tabungan.");
+                return;
+            }
+        }
+
+        String namaDihapus = nama[index];
+        BigDecimal nominalDihapus = jumlah[index];
+
+        // Menggeser elemen array ke kiri untuk menutup indeks yang dihapus
+        for (int i = index; i < totalTransaksi - 1; i++) {
+            jenis[i] = jenis[i + 1];
+            nama[i] = nama[i + 1];
+            kategori[i] = kategori[i + 1];
+            jumlah[i] = jumlah[i + 1];
+            keterangan[i] = keterangan[i + 1];
+            tanggal[i] = tanggal[i + 1];
+        }
+
+        // Membersihkan referensi elemen terakhir
+        int indeksAkhir = totalTransaksi - 1;
+        jenis[indeksAkhir] = null;
+        nama[indeksAkhir] = null;
+        kategori[indeksAkhir] = null;
+        jumlah[indeksAkhir] = null;
+        keterangan[indeksAkhir] = null;
+        tanggal[indeksAkhir] = null;
+
+        totalTransaksi--;
+
+        try {
+            PenyimpananData.simpanTransaksi(
+                    jenis, nama, kategori, jumlah, keterangan, tanggal, totalTransaksi);
+            System.out.println("Transaksi \"" + namaDihapus + "\" (Rp" + nominalDihapus + ") berhasil dihapus!");
+        } catch (IOException e) {
+            System.out.println("Gagal memperbarui file Excel: " + e.getMessage());
+        }
+    }
+
     // Method menghitung total pemasukan
     static BigDecimal hitungPemasukan() {
         BigDecimal total = BigDecimal.ZERO;
@@ -313,9 +400,10 @@ public class Main {
             System.out.println("================================");
             System.out.println("1. Tambah Target Tabungan");
             System.out.println("2. Setor / Nabung ke Target");
-            System.out.println("3. Lihat Daftar & Progres Target");
-            System.out.println("4. Cari / Saring Target Tabungan");
-            System.out.println("5. Lihat Riwayat Setoran Tabungan");
+            System.out.println("3. Tarik Dana ke Dompet Utama");
+            System.out.println("4. Lihat Daftar & Progres Target");
+            System.out.println("5. Cari / Saring Target Tabungan");
+            System.out.println("6. Lihat Riwayat Tabungan");
             System.out.println("0. Kembali ke Menu Utama");
             System.out.println("================================");
             System.out.print("Pilih sub-menu: ");
@@ -337,12 +425,15 @@ public class Main {
                     setorTabungan();
                     break;
                 case 3:
-                    tampilkanDaftarTarget();
+                    tarikTabungan();
                     break;
                 case 4:
-                    cariTargetTabungan();
+                    tampilkanDaftarTarget();
                     break;
                 case 5:
+                    cariTargetTabungan();
+                    break;
+                case 6:
                     tampilkanRiwayatTabungan();
                     break;
                 case 0:
@@ -448,6 +539,63 @@ public class Main {
         }
     }
 
+    // Mengembalikan dana dari pos tabungan ke dompet utama (Saldo Bebas Tersedia)
+    static void tarikTabungan() {
+        if (totalTarget == 0) {
+            System.out.println("Belum ada target tabungan.");
+            return;
+        }
+
+        tampilkanDaftarTarget();
+
+        try {
+            System.out.print("\nMasukkan ID Target yang ingin ditarik dananya: ");
+            int idTarget = Integer.parseInt(input.nextLine());
+
+            TargetTabungan targetDipilih = null;
+            for (int i = 0; i < totalTarget; i++) {
+                if (daftarTarget[i].getId() == idTarget) {
+                    targetDipilih = daftarTarget[i];
+                    break;
+                }
+            }
+
+            if (targetDipilih == null) {
+                System.out.println("ID Target tidak ditemukan!");
+                return;
+            }
+
+            if (targetDipilih.getTotalTerkumpul().compareTo(BigDecimal.ZERO) <= 0) {
+                System.out.println("Saldo pada target ini masih Rp0, tidak ada dana yang bisa ditarik.");
+                return;
+            }
+
+            System.out.println("Dana terkumpul pada target ini: Rp" + targetDipilih.getTotalTerkumpul());
+            System.out.print("Nominal yang ingin ditarik ke dompet utama: Rp");
+            BigDecimal nominal = new BigDecimal(input.nextLine());
+
+            targetDipilih.tarikTabungan(nominal);
+
+            if (totalRiwayatTabungan < daftarRiwayatTabungan.length) {
+                int idRiwayat = totalRiwayatTabungan + 1;
+                // Disimpan negatif sebagai penanda transaksi penarikan
+                daftarRiwayatTabungan[totalRiwayatTabungan] =
+                        new RiwayatTabungan(idRiwayat, idTarget, LocalDate.now(), nominal.negate());
+                totalRiwayatTabungan++;
+            }
+
+            PenyimpananData.simpanTargetTabungan(daftarTarget, totalTarget);
+            PenyimpananData.simpanRiwayatTabungan(daftarRiwayatTabungan, totalRiwayatTabungan);
+            System.out.println("Dana sebesar Rp" + nominal + " berhasil dikembalikan ke dompet utama!");
+            System.out.println("Saldo bebas tersedia sekarang: Rp" + hitungSaldoTersedia());
+
+        } catch (NumberFormatException e) {
+            System.out.println("Input harus berupa angka yang valid!");
+        } catch (IllegalArgumentException | IOException e) {
+            System.out.println("Gagal menarik dana: " + e.getMessage());
+        }
+    }
+
     static void tampilkanDaftarTarget() {
         System.out.println("\n===== DAFTAR & PROGRES TARGET TABUNGAN =====");
         if (totalTarget == 0) {
@@ -503,17 +651,21 @@ public class Main {
     }
 
     static void tampilkanRiwayatTabungan() {
-        System.out.println("\n===== RIWAYAT SETORAN TABUNGAN =====");
+        System.out.println("\n===== RIWAYAT SETORAN & PENARIKAN TABUNGAN =====");
         if (totalRiwayatTabungan == 0) {
-            System.out.println("Belum ada riwayat setoran tabungan.");
+            System.out.println("Belum ada riwayat aktivitas tabungan.");
             return;
         }
 
         for (int i = 0; i < totalRiwayatTabungan; i++) {
             RiwayatTabungan r = daftarRiwayatTabungan[i];
-            System.out.println((i + 1) + ". Tanggal: " + r.getTanggal()
+            boolean isPenarikan = r.getNominal().compareTo(BigDecimal.ZERO) < 0;
+            String jenisAktivitas = isPenarikan ? "PENARIKAN" : "SETORAN  ";
+            BigDecimal nominalTampil = r.getNominal().abs();
+
+            System.out.println((i + 1) + ". [" + jenisAktivitas + "] Tanggal: " + r.getTanggal()
                     + " | ID Target: " + r.getIdTarget()
-                    + " | Setoran: Rp" + r.getNominal());
+                    + " | Nominal: Rp" + nominalTampil);
         }
     }
 }

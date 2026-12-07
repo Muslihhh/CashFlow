@@ -61,6 +61,17 @@ public class TargetTabungan {
         totalTerkumpul = totalTerkumpul.add(nominal);
     }
 
+    public void tarikTabungan(BigDecimal nominal) {
+        if (nominal == null || nominal.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Nominal penarikan harus lebih dari 0");
+        }
+        if (nominal.compareTo(totalTerkumpul) > 0) {
+            throw new IllegalArgumentException("Saldo tabungan pada target ini tidak mencukupi");
+        }
+
+        totalTerkumpul = totalTerkumpul.subtract(nominal);
+    }
+
     public BigDecimal getKekurangan() {
         BigDecimal kekurangan = harga.subtract(totalTerkumpul);
 

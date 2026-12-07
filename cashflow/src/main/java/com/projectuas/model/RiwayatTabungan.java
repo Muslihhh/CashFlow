@@ -13,8 +13,8 @@ public class RiwayatTabungan {
     public RiwayatTabungan(int id, int idTarget,
                            LocalDate tanggal, BigDecimal nominal) {
 
-        if (nominal == null || nominal.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Nominal harus lebih dari 0");
+        if (nominal == null || nominal.compareTo(BigDecimal.ZERO) == 0) {
+            throw new IllegalArgumentException("Nominal tidak boleh nol");
         }
 
         this.id = id;
