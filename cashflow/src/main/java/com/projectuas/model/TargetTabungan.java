@@ -1,6 +1,7 @@
 package com.projectuas.model;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 public class TargetTabungan {
 
@@ -46,12 +47,29 @@ public class TargetTabungan {
         return totalTerkumpul;
     }
 
+    public void setTotalTerkumpul(BigDecimal totalTerkumpul) {
+        if (totalTerkumpul != null && totalTerkumpul.compareTo(BigDecimal.ZERO) >= 0) {
+            this.totalTerkumpul = totalTerkumpul;
+        }
+    }
+
     public void tambahTabungan(BigDecimal nominal) {
         if (nominal == null || nominal.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Tabungan harus lebih dari 0");
         }
 
         totalTerkumpul = totalTerkumpul.add(nominal);
+    }
+
+    public void tarikTabungan(BigDecimal nominal) {
+        if (nominal == null || nominal.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Nominal penarikan harus lebih dari 0");
+        }
+        if (nominal.compareTo(totalTerkumpul) > 0) {
+            throw new IllegalArgumentException("Saldo tabungan pada target ini tidak mencukupi");
+        }
+
+        totalTerkumpul = totalTerkumpul.subtract(nominal);
     }
 
     public BigDecimal getKekurangan() {
@@ -63,7 +81,7 @@ public class TargetTabungan {
     public BigDecimal getPersentase() {
         BigDecimal persentase = totalTerkumpul
                 .multiply(BigDecimal.valueOf(100))
-                .divide(harga, 2, java.math.RoundingMode.HALF_UP);
+                .divide(harga, 2, RoundingMode.HALF_UP);
 
         return persentase.min(BigDecimal.valueOf(100));
     }
